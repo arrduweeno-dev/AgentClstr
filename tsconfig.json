@@ -1,0 +1,9 @@
+{
+  "compilerOptions":{
+    "target":"ES2023","module":"ESNext","moduleResolution":"bundler","strict":true,
+    "jsx":"react-jsx","esModuleInterop":true,"skipLibCheck":true,"types":["node","react"],
+    "allowImportingTsExtensions":true,"noEmit":true,"useDefineForClassFields":false,
+    "noUnusedLocals":true,"noUnusedParameters":true,"resolveJsonModule":true
+  },
+  "include":["desktop","ui","shared","tests"]
+}

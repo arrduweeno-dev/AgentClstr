@@ -1,0 +1,87 @@
+{
+  "name": "agentclstr",
+  "productName": "AgentClstr",
+  "description": "One workspace for your AI models. A local-first AI station for Windows.",
+  "version": "0.4.0",
+  "author": "AgentClstr contributors",
+  "license": "MIT",
+  "private": true,
+  "main": "app/main.cjs",
+  "type": "module",
+  "overrides": {
+    "app-builder-lib": {
+      "tar": "8.1.8"
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "check": "tsc --noEmit",
+    "format": "prettier --write \"desktop/**/*.ts\" \"shared/**/*.ts\" \"tests/*.{ts,mjs}\" \"ui/*.{tsx,css,html}\" build.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "dist": "npm run build && electron-builder --win --x64 --publish never",
+    "verify:release": "node tests/verify-release.mjs"
+  },
+  "build": {
+    "appId": "org.agentclstr.station",
+    "directories": {
+      "output": "release/v${version}"
+    },
+    "files": [
+      "app/**",
+      "LICENSE",
+      "README.md",
+      "docs/**"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/@opencode/cli-windows-x64/bin",
+        "to": "engine"
+      }
+    ],
+    "win": {
+      "icon": "art/agentclstr.ico",
+      "target": [
+        "nsis",
+        "portable",
+        "zip"
+      ]
+    },
+    "portable": {
+      "artifactName": "AgentClstr-${version}-portable.exe"
+    },
+    "nsis": {
+      "artifactName": "AgentClstr-Setup-${version}.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "compression": "normal"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@opencode/cli-windows-x64": "2.5.1",
+    "@opencode/client": "2.5.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "ajv": "8.20.0",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "gpt-tokenizer": "4.1.2",
+    "lucide-react": "1.92.0",
+    "playwright-core": "1.66.0",
+    "png-to-ico": "3.0.2",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
+    "remark-gfm": "4.0.1",
+    "sharp": "0.35.6",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}
