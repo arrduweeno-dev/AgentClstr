@@ -73,6 +73,20 @@ try {
   await p.evaluate(() => document.fonts.ready)
   await p.screenshot({ path: '.local/setup.png', animations: 'disabled' })
   await p.getByText('Skip setup').click()
+  await p.getByRole('button', { name: 'Connect provider', exact: true }).first().click()
+  await p.getByLabel('Find provider').fill('deepinfra')
+  await p.locator('.provider-results button').click()
+  assert.equal(
+    await p.getByLabel('Authorized API base URL').inputValue(),
+    'https://api.deepinfra.com/v1/openai',
+  )
+  await p.getByText('Preview public models without a key').waitFor()
+  await p.locator('input[type=password]').fill('dummy')
+  await p.getByLabel('Find provider').fill('together.ai')
+  await p.locator('.provider-results button').click()
+  assert.equal(await p.locator('input[type=password]').inputValue(), '')
+  assert.equal(await p.getByText('Preview public models without a key').count(), 0)
+  await p.keyboard.press('Escape')
   await p.evaluate(
     (base) => window.station.call('connect', { adapter: 'Local server', base, name: 'Fixture' }),
     `http://127.0.0.1:${server.address().port}/v1`,
@@ -91,12 +105,15 @@ try {
   await p.screenshot({ path: '.local/test-results.png' })
   await p.keyboard.press('Escape')
   await p.locator('.composer select').first().selectOption('build')
-  await p.locator('.composer textarea').fill('Create activity.txt with the words one and two on separate lines.')
+  await p
+    .locator('.composer textarea')
+    .fill('Create activity.txt with the words one and two on separate lines.')
   await p.getByRole('button', { name: 'Send', exact: true }).click()
   const mascot = p.locator('.messages [role="status"] .swimmer')
   await mascot.waitFor()
   await p.emulateMedia({ reducedMotion: 'no-preference' })
-  const animations = () => mascot.evaluate((el) => el.getAnimations({ subtree: true }).map(a => a.animationName))
+  const animations = () =>
+    mascot.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName))
   assert.ok((await animations()).includes('squid-swim'))
   assert.ok((await animations()).includes('squid-roll'))
   await p.emulateMedia({ reducedMotion: 'reduce' })

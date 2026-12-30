@@ -1,4 +1,5 @@
 import releases from './releases.json' with { type: 'json' }
+import additionalProviders from './providers.json' with { type: 'json' }
 export const modes = ['Agent & Chat', 'Image & Video', 'TTS & Music'] as const
 export const kinds = ['Chat', 'Image', 'Video', 'Speech', 'Music', 'Transcribe', 'Other'] as const
 export type Kind = (typeof kinds)[number]
@@ -531,7 +532,17 @@ export const webSites: Record<string, string> = {
   Suno: 'https://suno.com/',
   Udio: 'https://www.udio.com/',
 }
-export const adapters: Record<string, { base: string; docs: string; auth?: string; local?: boolean }> = {
+export const adapters: Record<
+  string,
+  {
+    base: string
+    docs: string
+    auth?: string
+    local?: boolean
+    catalog?: string
+    publicList?: boolean
+  }
+> = {
   OpenAI: { base: 'https://api.openai.com/v1', docs: 'https://developers.openai.com/api/docs/models' },
   Anthropic: {
     base: 'https://api.anthropic.com/v1',
@@ -618,5 +629,6 @@ export const adapters: Record<string, { base: string; docs: string; auth?: strin
     local: true,
     docs: 'https://github.com/ggml-org/llama.cpp',
   },
+  ...additionalProviders,
   'Custom gateway': { base: '', docs: '' },
 }

@@ -2,7 +2,7 @@
   "name": "agentclstr",
   "productName": "AgentClstr",
   "description": "One workspace for your AI models. A local-first AI station for Windows.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "AgentClstr contributors",
   "license": "MIT",
   "private": true,

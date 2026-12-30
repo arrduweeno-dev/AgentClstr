@@ -2,9 +2,9 @@
 <h1 align="center">AgentClstr</h1>
 
 <p align="center">
-  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.4.0/AgentClstr-Setup-0.4.0.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.4.0/AgentClstr-0.4.0-portable.exe">Portable EXE</a> ·
-  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.4.0/AgentClstr-0.4.0-win.zip">ZIP</a> ·
+  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.5.0/AgentClstr-Setup-0.5.0.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.5.0/AgentClstr-0.5.0-portable.exe">Portable EXE</a> ·
+  <a href="https://github.com/arrduweeno-dev/AgentClstr/releases/download/v0.5.0/AgentClstr-0.5.0-win.zip">ZIP</a> ·
   <a href="https://github.com/arrduweeno-dev/AgentClstr/releases">All releases</a>
 </p>
 
@@ -19,6 +19,19 @@
 | TTS & Music | Use offline Windows Speech or connect an audio provider. |
 
 ![AgentClstr setup with the electric-blue squid](docs/images/setup.png)
+
+## New in 0.5.0
+
+Search 116 connection options by name or host. This version adds [80 providers](docs/Providers.md#additional-providers), including Together AI, Fireworks AI, DeepInfra, Moonshot AI, and Vercel AI Gateway.
+
+Open **Providers → Connect provider**. Where available, choose **Preview public models without a key** to browse a live catalog. Enter your provider key and choose **Connect & discover** to load models for use. A public listing does not grant inference access.
+
+<details>
+<summary>Preview the provider search and live model filter</summary>
+
+![Searching the DeepInfra public catalog](docs/images/catalog.png)
+
+</details>
 
 ## Install on Windows
 

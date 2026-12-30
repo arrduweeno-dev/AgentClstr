@@ -20,7 +20,7 @@ import { claudeResponse, showClaude, forgetClaude } from './claude'
 import { Registry, uid } from './providers'
 import { Harness } from './harness'
 import { Queue, type Attachment } from './media'
-import { webSites, policies, type Settings, type Snapshot } from '../shared/core'
+import { adapters, webSites, policies, type Settings, type Snapshot } from '../shared/core'
 import { Browsers } from './browser'
 
 app.setName('AgentClstr')
@@ -191,6 +191,12 @@ async function dispatch(op: string, x: any = {}): Promise<any> {
     case 'clearImport':
       reg.pending.clear()
       return
+    case 'previewModels': {
+      if (typeof x !== 'string' || !Object.hasOwn(adapters, x) || !adapters[x].publicList)
+        throw Error('Select a provider with a public catalog.')
+      const routes = await reg.fetch_models({ id: 'preview', name: x, adapter: x, base: adapters[x].base })
+      return routes.map(r => r.model).sort()
+    }
     case 'connect':
       await reg.register_provider(x.adapter, x.base, x.key || '', x.name || '', x.ref, !!x.declaredFree)
       break

@@ -45,8 +45,111 @@ import {
   useApp,
 } from './common'
 
+const providerNames = Object.keys(adapters).sort((a, b) => a.localeCompare(b))
+function ProviderPicker({
+  value,
+  choose,
+  query,
+  search,
+}: {
+  value: string
+  choose: (name: string) => void
+  query: string
+  search: (s: string) => void
+}) {
+  const term = query.trim().toLowerCase()
+  const matches = providerNames.filter((name) =>
+    [name, adapters[name].catalog, adapters[name].base].some((s) => s?.toLowerCase().includes(term)),
+  )
+  function select(name: string) {
+    search('')
+    choose(name)
+  }
+  return (
+    <Field label="Provider">
+      <input
+        type="search"
+        aria-label="Find provider"
+        placeholder={`Search ${providerNames.length} connections by name or host`}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && matches.length === 1) select(matches[0])
+        }}
+      />
+      {term ? (
+        <div className="provider-results scroll">
+          {matches.map((name) => (
+            <button className="plain" key={name} onClick={() => select(name)}>
+              <strong>{name}</strong>
+              <small>{adapters[name].base && new URL(adapters[name].base).host}</small>
+            </button>
+          ))}
+          {!matches.length && <small>No matches. Clear your search or select Custom gateway.</small>}
+        </div>
+      ) : (
+        <Select label="Provider" value={value} items={providerNames} onChange={select} />
+      )}
+    </Field>
+  )
+}
+
+function PublicCatalog({ adapter }: { adapter: string }) {
+  const [models, setModels] = useState<string[]>()
+  const [query, search] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const filtered = models?.filter((id) => id.toLowerCase().includes(query.toLowerCase()))
+  async function preview() {
+    setLoading(true)
+    setFailed(false)
+    try {
+      setModels(await call('previewModels', adapter))
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }
+  if (!models)
+    return (
+      <button disabled={loading} onClick={preview}>
+        {loading
+          ? 'Loading public catalog…'
+          : failed
+            ? 'Catalog unavailable · Retry'
+            : 'Preview public models without a key'}
+      </button>
+    )
+  return (
+    <div className="stack">
+      <div className="row">
+        <strong className="grow">
+          {filtered?.length} of {models.length} public models
+        </strong>
+        <button className="plain" onClick={() => setModels(undefined)}>
+          Hide
+        </button>
+      </div>
+      <small>Account access and pricing may differ. Connect to load your routes.</small>
+      <input
+        aria-label="Search public models"
+        placeholder="Filter by model ID"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="provider-results scroll">
+        {filtered?.map((id) => (
+          <code key={id}>{id}</code>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function Connect({ close }: { close: () => void }) {
   const { state } = useApp()
+  const [query, search] = useState('')
   const [tab, T] = useState('API / Local'),
     [a, A] = useState('OpenAI'),
     [base, B] = useState(adapters.OpenAI.base)
@@ -86,65 +189,71 @@ export function Connect({ close }: { close: () => void }) {
         </div>
         {tab === 'API / Local' ? (
           <>
-            <Field label="Provider">
-              <Select
-                value={a}
-                items={Object.keys(adapters)}
-                onChange={(v) => {
-                  A(v)
-                  B(adapters[v].base)
-                  K('')
-                  N('')
-                }}
-              />
-            </Field>
-            <Field
-              label="Authorized API base URL"
-              note={
-                local
-                  ? 'Loopback only. Select a locally hosted model, not a paid remote proxy.'
-                  : 'Your key is bound to this URL. Redirects are refused.'
-              }
-            >
-              <input
-                readOnly={!local && a !== 'Custom gateway' && a !== 'Cloudflare Workers AI'}
-                value={base}
-                placeholder="https://gateway.example/v1"
-                onChange={(e) => B(e.target.value)}
-              />
-            </Field>
-            <Field label={`API key${local || a === 'Custom gateway' ? ' · optional' : ''}`}>
-              <input
-                type="password"
-                autoComplete="off"
-                placeholder="Paste key"
-                value={key}
-                onChange={(e) => K(e.target.value)}
-              />
-            </Field>
-            <Field label="Connection name · optional">
-              <input placeholder={a} value={name} onChange={(e) => N(e.target.value)} />
-            </Field>
-            <Switch
-              label="Treat as free"
-              value={declaredFree}
-              change={DF}
-              note="If the catalog has no Free-labeled models, allow unpriced models on your declared free connection. Provider billing and limits still apply."
+            <ProviderPicker
+              value={a}
+              query={query}
+              search={search}
+              choose={(v) => {
+                A(v)
+                B(adapters[v].base)
+                K('')
+                N('')
+                DF(false)
+              }}
             />
-            <div className="note row">
-              <LockKeyhole />
-              Protected by Windows DPAPI for your user account.
-            </div>
-            <button
-              className="primary"
-              disabled={busy || !base || (!key && !local && a !== 'Custom gateway')}
-              onClick={() => run(() => call('connect', { adapter: a, base, name, key, declaredFree }))}
-            >
-              {busy ? <LoaderCircle className="spin" /> : <Plug />}Connect & discover
-            </button>
-            <button disabled={busy} onClick={() => run(() => call('speech'))}>
-              Use Windows Speech · offline
-            </button>
+            {!query.trim() && (
+              <>
+                <Field
+                  label="Authorized API base URL"
+                  note={
+                    local
+                      ? 'Loopback only. Select a locally hosted model, not a paid remote proxy.'
+                      : 'Your key is bound to this URL. Redirects are refused.'
+                  }
+                >
+                  <input
+                    readOnly={!local && a !== 'Custom gateway' && a !== 'Cloudflare Workers AI'}
+                    value={base}
+                    aria-label="Authorized API base URL"
+                    placeholder="https://gateway.example/v1"
+                    onChange={(e) => B(e.target.value)}
+                  />
+                </Field>
+                {adapters[a].publicList && <PublicCatalog key={a} adapter={a} />}
+                <Field label={`API key${local || a === 'Custom gateway' ? ' · optional' : ''}`}>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    placeholder="Paste key"
+                    value={key}
+                    onChange={(e) => K(e.target.value)}
+                  />
+                </Field>
+                <Field label="Connection name · optional">
+                  <input placeholder={a} value={name} onChange={(e) => N(e.target.value)} />
+                </Field>
+                <Switch
+                  label="Treat as free"
+                  value={declaredFree}
+                  change={DF}
+                  note="If the catalog has no Free-labeled models, allow unpriced models on your declared free connection. Provider billing and limits still apply."
+                />
+                <div className="note row">
+                  <LockKeyhole />
+                  Protected by Windows DPAPI for your user account.
+                </div>
+                <button
+                  className="primary"
+                  disabled={busy || !base || (!key && !local && a !== 'Custom gateway')}
+                  onClick={() => run(() => call('connect', { adapter: a, base, name, key, declaredFree }))}
+                >
+                  {busy ? <LoaderCircle className="spin" /> : <Plug />}Connect & discover
+                </button>
+                <button disabled={busy} onClick={() => run(() => call('speech'))}>
+                  Use Windows Speech · offline
+                </button>
+              </>
+            )}
           </>
         ) : tab === 'Bulk import' ? (
           <>

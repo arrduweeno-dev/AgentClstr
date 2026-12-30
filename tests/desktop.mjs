@@ -118,8 +118,7 @@ async function run() {
     await btn(p, 'Connect provider').click()
     await p.locator('.modal select').first().selectOption('Local server')
     await p
-      .locator('.modal input')
-      .first()
+      .getByLabel('Authorized API base URL', { exact: true })
       .fill(process.env.TEST_BASE || 'http://127.0.0.1:19452/v1')
     await p.locator('input[type=password]').fill('local-ephemeral-test-value')
     await btn(p, 'Connect & discover').click()
@@ -182,7 +181,7 @@ async function run() {
       await btn(p, 'Providers').first().click()
       await btn(p, 'Connect provider').click()
       await p.locator('.modal select').first().selectOption('Stable Diffusion WebUI')
-      await p.locator('.modal input').first().fill('http://127.0.0.1:19453/sdapi/v1')
+      await p.getByLabel('Authorized API base URL', { exact: true }).fill('http://127.0.0.1:19453/sdapi/v1')
       await btn(p, 'Connect & discover').click()
       await p.getByText('Stable Diffusion WebUI', { exact: true }).first().waitFor()
       await btn(p, 'Image & Video').click()

@@ -46,13 +46,15 @@ export function verify_gateway(adapter: string, value?: string) {
 const norm = (s: string) =>
   s
     .toLowerCase()
-    .replace(/[_ .-]/g, '')
+    .replace(/[_ .\/()-]/g, '')
     .replace(/(apikey|token|key)$/, '')
 export function identify_provider(s: string, key: string) {
   if (s) {
     if (['google', 'googleai'].includes(norm(s))) return 'Gemini'
     if (norm(s) === 'hf') return 'Hugging Face'
-    return Object.keys(adapters).find((a) => norm(a) === norm(s))
+    return Object.keys(adapters).find(
+      (a) => norm(a) === norm(s) || (adapters[a].catalog && norm(adapters[a].catalog!) === norm(s)),
+    )
   }
   return key.startsWith('sk-ant-')
     ? 'Anthropic'
@@ -93,7 +95,8 @@ export function identify_provider(s: string, key: string) {
 export function parseImport(raw: string) {
   const list: { hint: string; key: string }[] = []
   function add(hint: string, value: unknown) {
-    if (typeof value !== 'string' || !value.trim() || /base[_-]?url|endpoint|host|model/i.test(hint)) return
+    if (typeof value !== 'string' || !value.trim()) return
+    if (/base[_-]?url|endpoint|host|model/i.test(hint) && !identify_provider(hint, '')) return
     const key = value.trim().replace(/^['"]|['"]$/g, '')
     if (key && !/\s|:\/\//.test(key)) list.push({ hint, key })
   }
@@ -118,7 +121,7 @@ export function parseImport(raw: string) {
         .replace(/^export\s+/, '')
         .replace(/\s+#.*$/, '')
       if (!line || line.startsWith('#')) continue
-      const m = line.match(/^([\w .-]+?)\s*[:=]\s*(.+)$/) ?? line.match(/^(\S+)\s+(\S+)$/)
+      const m = line.match(/^([\w .\/()-]+?)\s*[:=]\s*(.+)$/) ?? line.match(/^(\S+)\s+(\S+)$/)
       add(m?.[1] ?? '', m?.[2] ?? line)
     }
   if (!list.length) throw Error('No credentials recognized. Try PROVIDER_API_KEY=value.')
@@ -188,6 +191,9 @@ export function modalities(x: any) {
   return { input, output }
 }
 const catalogNames: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.entries(adapters).flatMap(([name, a]) => (a.catalog ? [[name, a.catalog]] : [])),
+  ),
   OpenAI: 'openai',
   Gemini: 'google',
   Anthropic: 'anthropic',
@@ -278,7 +284,8 @@ export function enrich(r: Route, model: any, adapter: string) {
 }
 export function describe(p: Provider, x: any): Route | undefined {
   const a = p.adapter
-  const id = String(x.id ?? x.model_id ?? x.name ?? '').replace(/^models\//, '')
+  const rawId = String(x.id ?? x.model_id ?? x.model ?? x.name ?? '')
+  const id = a === 'Gemini' ? rawId.replace(/^models\//, '') : rawId
   if (!id || /[\s{}#\x00-\x1f\\]/.test(id) || id.length > 240) return
   const { input, output } = modalities(x)
   const pr = nums(x.pricing?.prompt),
@@ -513,6 +520,45 @@ export async function checked(res: Response) {
     detail || undefined,
   )
 }
+// Never pass a server-supplied URL to the credentialed request method.
+function nextModelPage(p: Provider, path: string, headers: Headers, info: any, list: any[]): string {
+  const url = new URL(p.base + path)
+  const page = info.pagination ?? info.meta?.pagination ?? info
+  const next =
+    page.next_url ??
+    page.links?.next ??
+    page.next ??
+    headers.get('link')?.match(/<([^>]+)>\s*;\s*rel="?next"?(?:\s*[,;]|$)/i)?.[1]
+  if (typeof next === 'string' && /^(https?:|\/|\?)/i.test(next)) {
+    const target = new URL(next, url)
+    if (
+      target.origin !== url.origin ||
+      target.pathname !== url.pathname ||
+      target.username ||
+      target.password ||
+      target.hash
+    )
+      throw new HTTPFailure('Invalid model pagination link')
+    return '/models' + target.search
+  }
+  const params = url.searchParams
+  if (page.nextPageToken) params.set('pageToken', page.nextPageToken)
+  else if (page.next_page_token) params.set('page_token', page.next_page_token)
+  else if (page.next_cursor || page.nextCursor) params.set('cursor', page.next_cursor || page.nextCursor)
+  else if (page.next_page || page.nextPage) params.set('page', page.next_page || page.nextPage)
+  else if (
+    Number(page.total_pages ?? page.totalPages ?? page.last_page) >
+    Number(page.current_page ?? page.page ?? params.get('page') ?? 1)
+  )
+    params.set('page', String(Number(page.current_page ?? page.page ?? params.get('page') ?? 1) + 1))
+  else if (page.has_more || page.hasMore) {
+    const last = page.last_id ?? list.at(-1)?.id
+    if (!last || !list.length) throw new HTTPFailure('Incomplete model list')
+    params.set(p.adapter === 'Anthropic' ? 'after_id' : 'after', last)
+  } else return ''
+  return '/models?' + params.toString()
+}
+
 export class Registry {
   pending = new Map<string, { key: string; adapter?: string; expires: number }>()
   active = new Set<string>()
@@ -736,7 +782,8 @@ export class Registry {
         account = p.base.match(/accounts\/([^/]+)/)?.[1]
       if (!account) throw Error('Cloudflare account ID missing from the base URL.')
       const found: Route[] = []
-      for (let page = 1; page <= 10; page++) {
+      for (let page = 1; ; page++) {
+        if (page > 500) throw new HTTPFailure('Incomplete model list')
         const res = await fetch(
           `https://api.cloudflare.com/client/v4/accounts/${account}/ai/models/search?task=Text%20Generation&per_page=100&page=${page}`,
           {
@@ -760,7 +807,10 @@ export class Registry {
       const key = await this.secret(p),
         found: any[] = []
       let token = ''
-      for (let i = 0; token !== undefined && i < 10; i++) {
+      const pages = new Set<string>()
+      while (true) {
+        if (pages.has(token) || pages.size >= 500) throw new HTTPFailure('Incomplete model list')
+        pages.add(token)
         const url = `https://api.cohere.com/v1/models?page_size=1000&endpoint=chat${token ? '&page_token=' + encodeURIComponent(token) : ''}`
         const res = await fetch(url, {
           headers: { authorization: `Bearer ${key}` },
@@ -781,17 +831,21 @@ export class Registry {
         .map((r) => enrich(r, extra?.[r.model], a))
     }
     let path = a === 'Gemini' ? '/models?pageSize=1000' : a === 'Anthropic' ? '/models?limit=100' : '/models'
-    for (let i = 0; path && i < 50; i++) {
-      const info: any = await (await this.request(p, path)).json()
-      const list = Array.isArray(info) ? info : (info.data ?? info.models)
+    const pages = new Set<string>()
+    while (path) {
+      if (pages.has(path) || pages.size >= 500) throw new HTTPFailure('Incomplete model list')
+      pages.add(path)
+      const response = await this.request(p, path)
+      const info: any = await response.json()
+      const list = Array.isArray(info)
+        ? info
+        : (info.data?.models ?? info.data ?? info.models ?? info.results)
       if (!Array.isArray(list)) throw Error('Invalid model list. Check the API base URL.')
-      rows.push(...list.map((x) => (typeof x === 'string' ? { id: x } : x)))
-      path =
-        a === 'Gemini' && info.nextPageToken
-          ? '/models?pageSize=1000&pageToken=' + encodeURIComponent(info.nextPageToken)
-          : a === 'Anthropic' && info.has_more && info.last_id
-            ? '/models?limit=100&after_id=' + encodeURIComponent(info.last_id)
-            : ''
+      for (const item of list) {
+        if (typeof item === 'string') rows.push({ id: item })
+        else if (item && typeof item === 'object') rows.push(item)
+      }
+      path = nextModelPage(p, path, response.headers, info, list)
     }
     if (a === 'ElevenLabs') {
       const v: any = await this.request(p, '/voices')
@@ -819,21 +873,24 @@ export class Registry {
       }
     }
     const extra = await catalogFor(a)
-    return rows
-      .map((x) => describe(p, x))
-      .filter((x): x is Route => !!x)
-      .map((r) => enrich(r, extra?.[r.model], a))
+    const unique = new Map<string, Route>()
+    for (const x of rows) {
+      const route = describe(p, x)
+      if (route && !unique.has(route.id)) unique.set(route.id, enrich(route, extra?.[route.model], a))
+    }
+    if (rows.length && !unique.size) throw new HTTPFailure('No valid model IDs in catalog')
+    return [...unique.values()]
   }
   update_registry(p: Provider, rows: Route[]) {
     const old = this.db.list('routes').filter((r: Route) => r.pid === p.id) as Route[],
       ids = new Set(rows.map((x) => x.id)),
-      known = new Set(old.map((r) => r.id))
+      known = new Map(old.map((r) => [r.id, r]))
     const missing = old.filter((x) => !ids.has(x.id))
     this.db.db.exec('BEGIN')
     try {
       for (const r of missing) this.db.put('routes', r.id, { ...r, missing: true })
       for (const r of rows) {
-        const previous = old.find((v) => v.id === r.id)
+        const previous = known.get(r.id)
         if (previous?.key.startsWith('canonical:') && !r.key.startsWith('canonical:')) r.key = previous.key
         this.db.put('routes', r.id, r)
       }

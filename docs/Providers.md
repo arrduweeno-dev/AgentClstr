@@ -64,3 +64,96 @@ Import, alias grouping, modality detection and refresh require no intelligence m
 - [Eleven Music](https://elevenlabs.io/docs/api-reference/music/compose): when the catalog omits Music, the provider row offers an explicit entitlement declaration to add documented `music_v1`, `music_v2` and `music_v2_5` routes. Lyrics, style and genre are included in the prompt. Exact lyric fidelity is not guaranteed. Instrumental uses the provider flag. No audio samples or demonstration files are substituted.
 
 For a new compatible service use the gateway form. For a new protocol, extend catalog normalization and authenticated transport in `desktop/providers.ts`, add a native OpenCode protocol mapping or media generator and tests. Adapter modules are compiled in, not dynamically loaded from untrusted downloads.
+
+## Additional providers
+
+Version 0.5.0 adds 80 OpenAI-compatible connection presets. Search by display name, directory ID or API hostname. The directory IDs also work for explicit bulk import labels. Review the selected destination before sending a key.
+
+**Preview** requests a live list without credentials or saved connections. The preview button is enabled for 45 endpoints that returned public catalogs in testing. Availability may change. For the others, use **Connect & discover** with the appropriate provider key. Some services list their entire catalog regardless of account permissions.
+
+**Refresh** follows supported pagination fields and same-endpoint links, merges duplicate IDs, and keeps previous results on request errors or pagination loops. Discovery stops with an error after 500 pages. Only valid model identifiers returned by the service are imported. The UI groups related models while retaining provider-specific IDs. Media operations and tool support vary by endpoint.
+
+The presets use fixed API bases. [Models.dev](https://models.dev/) provides directory metadata for matching IDs. It cannot change the destination of a connection.
+
+| Provider documentation | Directory ID | API base | Public preview |
+| --- | --- | --- | --- |
+| [302.AI](https://doc.302.ai) | 302ai | `https://api.302.ai/v1` | — |
+| [Abacus](https://abacus.ai/help/api) | abacus | `https://routellm.abacus.ai/v1` | Yes |
+| [Adaption](https://docs.adaptionlabs.ai) | adaption | `https://api.prod.adaptionlabs.ai/api/v1` | — |
+| [AI-ROUTER](https://ai-router.dev/openai-compatible-api-gateway/) | ai-router | `https://api.ai-router.dev/v1` | — |
+| [AI/ML API](https://docs.aimlapi.com) | aimlapi | `https://api.aimlapi.com/v1` | Yes |
+| [Ambient](https://ambient.xyz) | ambient | `https://api.ambient.xyz/v1` | Yes |
+| [Arcee](https://docs.arcee.ai) | arcee | `https://api.arcee.ai/api/v1` | — |
+| [Baseten](https://docs.baseten.co/inference/model-apis/overview) | baseten | `https://inference.baseten.co/v1` | — |
+| [Berget.AI](https://api.berget.ai) | berget | `https://api.berget.ai/v1` | Yes |
+| [Bothub](https://bothub.ru/models) | bothub | `https://openai.bothub.ru/v1` | — |
+| [BytePlus ModelArk](https://docs.byteplus.com/en/docs/ModelArk/1529329) | byteplus | `https://ark.ap-southeast.bytepluses.com/api/v3` | — |
+| [Chutes](https://llm.chutes.ai/v1/models) | chutes | `https://llm.chutes.ai/v1` | Yes |
+| [CloudFerro Sherlock](https://docs.cloudferro.com/en/latest/sherlock/sherlock.html) | cloudferro-sherlock | `https://api-sherlock.cloudferro.com/openai/v1` | — |
+| [Confidential AI](https://confidential.ai/docs/inference-api/get-started) | confidential-ai | `https://api.confidential.ai/v1` | Yes |
+| [CoreWeave](https://docs.coreweave.com/products/inference/serverless) | wandb | `https://api.inference.wandb.ai/v1` | — |
+| [Cortecs](https://api.cortecs.ai/v1/models) | cortecs | `https://api.cortecs.ai/v1` | Yes |
+| [CrossModel](https://www.crossmodel.ai/docs) | crossmodel | `https://api.crossmodel.ai/v1` | — |
+| [Crusoe](https://docs.crusoe.ai/serverless-inference/overview/index.html) | crusoe | `https://api.inference.crusoecloud.com/v1` | — |
+| [DeepInfra](https://deepinfra.com/models) | deepinfra | `https://api.deepinfra.com/v1/openai` | Yes |
+| [DigitalOcean](https://docs.digitalocean.com/products/gradient-ai-platform/details/models/) | digitalocean | `https://inference.do-ai.run/v1` | — |
+| [Doubleword](https://docs.doubleword.ai/inference-api/models) | doubleword | `https://api.doubleword.ai/v1` | — |
+| [Eden AI](https://docs.edenai.co) | edenai | `https://api.edenai.run/v3` | Yes |
+| [evroc](https://docs.evroc.com/products/think/think.html) | evroc | `https://models.think.evroc.com/v1` | — |
+| [FastRouter](https://fastrouter.ai/models) | fastrouter | `https://go.fastrouter.ai/api/v1` | Yes |
+| [Fireworks AI](https://fireworks.ai/docs/) | fireworks-ai | `https://api.fireworks.ai/inference/v1` | — |
+| [Friendli](https://friendli.ai/docs/guides/serverless_endpoints/introduction) | friendli | `https://api.friendli.ai/serverless/v1` | Yes |
+| [GMI Cloud](https://docs.gmicloud.ai/inference-engine/api-reference/llm-api-reference) | gmicloud | `https://api.gmi-serving.com/v1` | — |
+| [GreenPT](https://docs.greenpt.ai) | greenpt | `https://api.greenpt.ai/v1` | — |
+| [Helicone](https://helicone.ai/models) | helicone | `https://ai-gateway.helicone.ai/v1` | Yes |
+| [Hetzner](https://docs.hetzner.com/ai/inference-api/overview) | hetzner | `https://inference.hetzner.com/v1` | — |
+| [Hostinger Router](https://www.hostinger.com/ai-router) | hostinger-router | `https://router.hostinger.com/v1` | Yes |
+| [HPC-AI](https://www.hpc-ai.com/doc/docs/quickstart/) | hpc-ai | `https://api.hpc-ai.com/inference/v1` | — |
+| [Inception](https://docs.inceptionlabs.ai/get-started/models) | inception | `https://api.inceptionlabs.ai/v1` | Yes |
+| [Inceptron](https://docs.inceptron.io) | inceptron | `https://api.inceptron.io/v1` | Yes |
+| [Inference](https://inference.net/models/) | inference | `https://api.inference.net/v1` | Yes |
+| [io.net](https://io.net/docs/guides/intelligence/io-intelligence) | io-net | `https://api.intelligence.io.solutions/api/v1` | Yes |
+| [Jiekou.AI](https://docs.jiekou.ai/docs/support/quickstart?utm_source=github_models.dev) | jiekou | `https://api.jiekou.ai/openai` | Yes |
+| [LLM Gateway](https://llmgateway.io/docs) | llmgateway | `https://api.llmgateway.io/v1` | Yes |
+| [LongCat](https://longcat.chat/platform/docs/) | longcat | `https://api.longcat.chat/openai` | — |
+| [Meganova](https://docs.meganova.ai) | meganova | `https://api.meganova.ai/v1` | Yes |
+| [Mixlayer](https://docs.mixlayer.com) | mixlayer | `https://models.mixlayer.ai/v1` | Yes |
+| [Modal](https://modal.com/docs/guide/endpoints) | modal | `https://inference.us-west.modal.direct/v1` | — |
+| [ModelScope](https://modelscope.cn/docs/model-service/API-Inference/intro) | modelscope | `https://api-inference.modelscope.cn/v1` | Yes |
+| [Moonshot AI](https://platform.kimi.ai/docs/api/chat) | moonshotai | `https://api.moonshot.ai/v1` | — |
+| [NanoGPT](https://docs.nano-gpt.com) | nano-gpt | `https://nano-gpt.com/api/v1` | Yes |
+| [NEAR AI Cloud](https://docs.near.ai/) | nearai | `https://cloud-api.near.ai/v1` | Yes |
+| [Nebius Token Factory](https://docs.tokenfactory.nebius.com/) | nebius | `https://api.tokenfactory.nebius.com/v1` | — |
+| [Neuralwatt](https://portal.neuralwatt.com/docs) | neuralwatt | `https://api.neuralwatt.com/v1` | Yes |
+| [Novita AI](https://novita.ai/docs/guides/introduction) | novita-ai | `https://api.novita.ai/openai` | Yes |
+| [Ollama Cloud](https://docs.ollama.com/cloud) | ollama-cloud | `https://ollama.com/v1` | Yes |
+| [OpenCode](https://opencode.ai/v2/docs/console/models/) | opencode | `https://opencode.ai/inference/openai/v1` | Yes |
+| [Opper](https://opper.ai/models) | opper | `https://api.opper.ai/v3/compat` | Yes |
+| [OVHcloud AI Endpoints](https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog//) | ovhcloud | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | Yes |
+| [Phala](https://docs.phala.com/phala-cloud/confidential-ai/confidential-model/confidential-ai-api) | phala | `https://inference.phala.com/v1` | Yes |
+| [Poe](https://creator.poe.com/docs/external-applications/openai-compatible-api) | poe | `https://api.poe.com/v1` | Yes |
+| [Prime Inference](https://docs.primeintellect.ai/inference/overview) | prime | `https://api.pinference.ai/api/v1` | Yes |
+| [Qiniu](https://developer.qiniu.com/aitokenapi) | qiniu-ai | `https://api.qnaigc.com/v1` | Yes |
+| [Regolo AI](https://docs.regolo.ai/) | regolo-ai | `https://api.regolo.ai/v1` | Yes |
+| [Requesty](https://requesty.ai/solution/llm-routing/models) | requesty | `https://router.requesty.ai/v1` | Yes |
+| [SambaNova](https://docs.sambanova.ai/cloud/docs/get-started/supported-models) | sambanova | `https://api.sambanova.ai/v1` | Yes |
+| [Sarvam AI](https://docs.sarvam.ai/api/token-factory/models) | sarvam | `https://api.sarvam.ai/v2` | Yes |
+| [Scaleway](https://www.scaleway.com/en/docs/generative-apis/) | scaleway | `https://api.scaleway.ai/v1` | — |
+| [SenseNova (China)](https://platform.sensenova.cn/docs) | sensenova | `https://token.sensenova.cn/v1` | — |
+| [SiliconFlow](https://cloud.siliconflow.com/models) | siliconflow | `https://api.siliconflow.com/v1` | — |
+| [Standard Compute](https://docs.standardcompute.com/models) | standardcompute | `https://api.stdcmpt.com/v1` | Yes |
+| [StepFun](https://platform.stepfun.ai/docs/en/overview/concept) | stepfun-ai | `https://api.stepfun.ai/v1` | — |
+| [Synthetic](https://synthetic.new/pricing) | synthetic | `https://api.synthetic.new/openai/v1` | Yes |
+| [Tencent TokenHub](https://cloud.tencent.com/document/product/1823/130050) | tencent-tokenhub | `https://tokenhub.tencentmaas.com/v1` | — |
+| [Tenstorrent](https://console.tenstorrent.com) | tenstorrent | `https://console.tenstorrent.com/v1` | — |
+| [Tinfoil](https://docs.tinfoil.sh) | tinfoil | `https://inference.tinfoil.sh/v1` | Yes |
+| [Together AI](https://docs.together.ai/docs/serverless-models) | togetherai | `https://api.together.ai/v1` | — |
+| [Upstage](https://developers.upstage.ai/docs/apis/chat) | upstage | `https://api.upstage.ai/v1/solar` | — |
+| [Vercel AI Gateway](https://github.com/vercel/ai/tree/5eb85cc45a259553501f535b8ac79a77d0e79223/packages/gateway) | vercel | `https://ai-gateway.vercel.sh/v1` | Yes |
+| [Verda](https://docs.verda.com/inference/quickstart/) | verda | `https://inference.verda.com/v1` | — |
+| [Volcengine Ark](https://www.volcengine.com/docs/82379/1330310) | volcengine | `https://ark.cn-beijing.volces.com/api/v3` | — |
+| [Vultr](https://api.vultrinference.com/) | vultr | `https://api.vultrinference.com/v1` | Yes |
+| [Wafer](https://docs.wafer.ai/serverless/models) | wafer.ai | `https://pass.wafer.ai/v1` | Yes |
+| [Xiaomi](https://platform.xiaomimimo.com/#/docs) | xiaomi | `https://api.xiaomimimo.com/v1` | — |
+| [ZenMux](https://docs.zenmux.ai) | zenmux | `https://zenmux.ai/api/v1` | Yes |
+| [Zhipu AI](https://docs.bigmodel.cn/cn/guide/start/pricing) | zhipuai | `https://open.bigmodel.cn/api/paas/v4` | — |
